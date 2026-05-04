@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FS決済フロー(数値併記版) | apra Inc.</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap');
+:root{
+  --site-bg:#090b12;--site-surface:#0d1020;--site-border:#1e2236;--site-border2:#2a2f45;
+  --site-text:#e4e8f4;--site-sub:#6b738f;--site-dim:#3a3f55;
+  --accent:#4f7cff;--accent2:#7c5cfc;
+  --bg:#0d0f18;
+  --is:#22c55e;--is-dim:rgba(34,197,94,0.12);--is-stroke:rgba(34,197,94,0.5);
+  --fs:#f97316;--fs-dim:rgba(249,115,22,0.12);--fs-stroke:rgba(249,115,22,0.5);
+  --mp:#3b82f6;--mp-dim:rgba(59,130,246,0.12);--mp-stroke:rgba(59,130,246,0.5);
+  --vp:#a855f7;--vp-dim:rgba(168,85,247,0.12);--vp-stroke:rgba(168,85,247,0.5);
+  --yes:#22c55e;--no:#ef4444;--neutral:#94a3b8;
+  --node-bg:#1a1d2e;--node-border:#2e3348;
+  --diamond-bg:#1e2135;--diamond-border:#e2c86e;
+  --text:#e2e8f0;--text-sub:#94a3b8;
+  --surface:#13151f;--border:#252838;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:var(--site-bg);color:var(--site-text);font-family:'Noto Sans JP',sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");opacity:.4;}
+header{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:58px;border-bottom:1px solid var(--site-border);background:rgba(9,11,18,0.92);backdrop-filter:blur(16px);}
+.logo{display:flex;align-items:center;gap:11px;}
+.logo-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:#fff;box-shadow:0 0 16px rgba(79,124,255,0.35);}
+.logo-name{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;letter-spacing:.04em;}
+.logo-jp{font-size:10px;color:var(--site-sub);}
+.header-badge{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--site-border2);background:var(--site-surface);font-size:11px;color:var(--site-sub);}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:blink 2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.hero{position:relative;z-index:1;padding:40px 40px 32px;border-bottom:1px solid var(--site-border);}
+.hero-tag{display:inline-flex;font-family:'Syne',monospace;font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);padding:3px 9px;border:1px solid rgba(79,124,255,.3);border-radius:4px;background:rgba(79,124,255,.06);margin-bottom:14px;}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(22px,3vw,38px);font-weight:800;letter-spacing:-.02em;margin-bottom:10px;}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-desc{font-size:13px;color:var(--site-sub);line-height:1.7;max-width:640px;font-weight:300;margin-bottom:16px;}
+.phase-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pb{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:5px;border:1px solid;font-size:11px;font-family:'Syne',monospace;font-weight:600;}
+.pb-dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.pb-fs{border-color:rgba(249,115,22,.3);background:rgba(249,115,22,.06);color:#f97316;}
+.pb-sep{color:var(--site-dim);font-size:12px;}
+.flow-section{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;}
+.flow-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 40px;border-bottom:1px solid var(--site-border);background:var(--site-surface);flex-shrink:0;}
+.zoom-controls{display:flex;gap:5px;align-items:center;}
+.zoom-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:5px;cursor:pointer;font-size:13px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;}
+.zoom-btn:hover{background:var(--border);}
+.zoom-lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--site-sub);width:36px;text-align:center;}
+.legend-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--site-sub);}
+.li-pip{width:9px;height:9px;border-radius:2px;}
+.li-dia{width:9px;height:9px;background:var(--diamond-bg);border:1px solid var(--diamond-border);transform:rotate(45deg);}
+.li-line{width:18px;height:2px;}
+.sep2{width:1px;height:14px;background:var(--site-border2);}
+.flow-viewport{flex:1;overflow:auto;cursor:grab;background:var(--bg);min-height:500px;}
+.flow-viewport:active{cursor:grabbing;}
+.flow-viewport::-webkit-scrollbar{width:6px;height:6px;}
+.flow-viewport::-webkit-scrollbar-track{background:var(--bg);}
+.flow-viewport::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.canvas{transform-origin:top left;display:inline-flex;flex-direction:row;align-items:flex-start;padding:40px 40px 100px;gap:0;}
+footer{border-top:1px solid var(--site-border);padding:14px 40px;display:flex;align-items:center;justify-content:space-between;background:rgba(9,11,18,0.7);flex-shrink:0;}
+.footer-l{font-size:11px;color:var(--site-dim);}
+.footer-l strong{color:var(--site-sub);font-weight:500;}
+.footer-r{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--site-dim);letter-spacing:.08em;}
+.hint{position:fixed;bottom:14px;right:16px;background:rgba(19,21,31,.92);border:1px solid var(--border);border-radius:7px;padding:7px 12px;font-size:11px;color:var(--text-sub);backdrop-filter:blur(8px);pointer-events:none;z-index:300;}
+.phase-col-wrap{display:flex;flex-direction:column;align-items:stretch;}
+.phase-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;padding:6px 12px;border-bottom:2px solid;margin-bottom:0;white-space:nowrap;}
+.phase-lbl-fs{color:var(--fs);border-color:var(--fs);}
+.metrics-block{margin-top:20px;padding:18px 20px;background:var(--site-surface);border:1px solid var(--site-border);border-radius:10px;}
+.metrics-block.stock-block{border-color:rgba(168,85,247,0.3);background:rgba(168,85,247,0.04);}
+.metrics-title{display:flex;align-items:baseline;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--site-sub);margin-bottom:14px;flex-wrap:wrap;}
+.metrics-title strong{color:var(--site-text);font-weight:700;letter-spacing:.04em;}
+.metrics-title .basis{font-size:10px;padding:2px 7px;border-radius:3px;background:rgba(79,124,255,.08);border:1px solid rgba(79,124,255,.25);color:var(--accent);letter-spacing:.06em;text-transform:none;}
+.metrics-title .stock-tag{font-size:10px;padding:2px 7px;border-radius:3px;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.3);color:#d8b4fe;letter-spacing:.06em;text-transform:none;}
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
+.mcell{padding:12px 14px;background:rgba(255,255,255,0.02);border:1px solid var(--site-border);border-radius:8px;}
+.mcell-lbl{font-size:11px;color:var(--site-sub);margin-bottom:10px;font-family:'Noto Sans JP',sans-serif;line-height:1.4;font-weight:500;}
+.mcell-section{margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--site-border);}
+.mcell-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.mcell-section-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--site-dim);letter-spacing:.05em;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.mcell-section-tag .basis-mini{font-size:8.5px;color:var(--site-sub);}
+.mcell-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.mcell-now{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;line-height:1;}
+.mcell-avg{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--site-sub);}
+.mcell-avg .lbl-mini{font-size:9px;letter-spacing:.05em;color:var(--site-dim);margin-right:3px;}
+.mcell.success .mcell-now{color:#86efac;}
+.mcell.danger .mcell-now{color:#fca5a5;}
+.mcell.info .mcell-now{color:#93c5fd;}
+.mcell.warn .mcell-now{color:#fdba74;}
+.mcell.purple .mcell-now{color:#d8b4fe;}
+.mcell.neutral .mcell-now{color:var(--site-text);}
+.mcell.cohort-only .mcell-now{color:#cbd5e1;font-size:18px;}
+.cohort-checksum{margin-top:10px;padding:10px 14px;background:rgba(34,197,94,0.04);border:1px solid rgba(34,197,94,0.2);border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#86efac;line-height:1.6;}
+.mcell.frozen-highlight{background:rgba(168,85,247,0.07);border-color:rgba(168,85,247,0.35);}
+.mcell.frozen-highlight .mcell-now{color:#d8b4fe;}
+.mcell-trend{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--site-sub);margin-top:6px;line-height:1.5;}
+.mcell-trend .trend-val{color:#cbd5e1;}
+.metrics-note{font-size:10px;color:var(--site-dim);margin-top:12px;font-family:'IBM Plex Mono',monospace;line-height:1.7;}
+.metrics-note .approx{color:#c9a84c;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-mark">a</div>
+    <div><div class="logo-name">apra Inc.</div><div class="logo-jp">株式会社アプラ</div></div>
+  </div>
+  <div class="header-badge"><div class="badge-dot"></div>社内限定</div>
+</header>
+<section class="hero">
+  <div class="hero-tag">Internal Docs / FS — Payment & Screening</div>
+  <h1>FS決済<em>フロー</em>(数値併記版)</h1>
+  <p class="hero-desc">FSフェーズ「決済方法は?」以降の業務フローに、実データの数値を併記したビュー。<strong style="color:#d8b4fe">現時点の残高(ストック)</strong>と<strong style="color:#93c5fd">月次の流量(フロー)</strong>をヘッダーに並列表示。下のフロー図は業務構造のリファレンス。全社オペレーションフローのFSフェーズ末端ズームイン版。</p>
+  <div class="phase-row">
+    <div class="pb pb-fs"><div class="pb-dot"></div>Phase 2 — FS（決済〜信販審査）</div>
+  </div>
+
+  <div data-error-banner style="display:none;background:rgba(239,68,68,0.1);border:1px solid #ef4444;border-radius:6px;padding:10px 14px;margin-top:18px;font-size:11px;color:#fca5a5;font-family:'IBM Plex Mono',monospace;"></div>
+
+  <div class="metrics-block stock-block">
+    <div class="metrics-title">
+      <strong>現時点の残高</strong>
+      <span class="stock-tag" data-updated-at>ストック / 最終更新確認中…</span>
+    </div>
+    <div class="metrics-grid">
+      <div class="mcell frozen-highlight">
+        <div class="mcell-lbl">❄ 信販1社凍結</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">累積残高<span class="basis-mini">1社目NGで停止</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="frozen_1">389</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">直近1ヶ月の流入: <span class="trend-val">+68</span> / 3M AVG: +56.3</div>
+        </div>
+      </div>
+
+      <div class="mcell" style="background:rgba(168,85,247,0.10);border-color:rgba(168,85,247,0.45)">
+        <div class="mcell-lbl" style="color:#d8b4fe">❄ 信販2社凍結 <span style="font-size:9px;color:#fca5a5">深刻</span></div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">累積残高<span class="basis-mini">2社までNGで停止</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" style="color:#d8b4fe" data-metric-key="frozen_2">171</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">直近1ヶ月の流入: <span class="trend-val">+23</span> / 3M AVG: +20.0</div>
+        </div>
+      </div>
+
+      <div class="mcell" style="background:rgba(168,85,247,0.14);border-color:rgba(168,85,247,0.6)">
+        <div class="mcell-lbl" style="color:#e9d5ff">❄ 全凍結 <span style="font-size:9px;color:#fca5a5">最深刻</span></div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">累積残高<span class="basis-mini">信販ルート完全閉鎖</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" style="color:#e9d5ff" data-metric-key="frozen_3">27</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">直近1ヶ月の流入: <span class="trend-val">+2</span> / 3M AVG: +2.0</div>
+        </div>
+      </div>
+
+      <div class="mcell purple">
+        <div class="mcell-lbl">🎯 自社ローン候補(母数)</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">累積残高<span class="basis-mini">1社/2社/全 非承認 合算</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="pool_total">1,018</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">内訳: 1社604 + 2社372 + 全42</div>
+        </div>
+      </div>
+
+      <div class="mcell info">
+        <div class="mcell-lbl">🏦 自社ローン締結(累計)</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">累積残高<span class="basis-mini">決済=自社ローン × 契約 or PJ進行</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="signed_total">178</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">内訳: 信販NG経由104 + 直接71 + 他3</div>
+        </div>
+      </div>
+
+      <div class="mcell warn">
+        <div class="mcell-lbl">⏳ 信販プロセス進行中</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">現時点の在庫<span class="basis-mini">案内中・審査中・本人確認</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="in_progress">164</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">本人確認78 + 各審査52 + 案内中35 (一部重複)</div>
+        </div>
+      </div>
+
+      <div class="mcell success">
+        <div class="mcell-lbl">✅ 信販承認(累計)</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">累積残高<span class="basis-mini">承認系合算</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="approved_total">2,030</div>
+            <div class="mcell-avg">件</div>
+          </div>
+          <div class="mcell-trend">主動脈チャネル / 全試行3,280の62%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-note" style="margin-top:14px">
+      <strong style="color:#d8b4fe">凍結プール合計587件</strong>(1社389 + 2社171 + 全27)。とくに<strong style="color:#fca5a5">2社凍結171件・全凍結27件</strong>は信販ルートが完全に閉ざされた上で何も決済されていない深刻層で、自社ローン提案の優先順位が高い。<br>
+      凍結全体の流入は月50〜90件ペースで継続。頭金ハードル緩和を機にこの累積層を再アプローチで動かせるかが、自社ローン事業の戦略レバー。
+    </div>
+  </div>
+
+  <div class="metrics-block">
+    <div class="metrics-title">
+      <strong>月次フロー</strong>
+      <span class="basis">直近1ヶ月: 2026-04 / 直近3ヶ月平均: 2026-02〜04</span>
+    </div>
+    <div class="metrics-grid">
+      <div class="mcell neutral">
+        <div class="mcell-lbl">信販試行</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">本来ベース<span class="basis-mini">二次審査月</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="trial_native">274</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>306.3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcell success">
+        <div class="mcell-lbl">信販承認</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">本来ベース<span class="basis-mini">承認日</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="approved_native">189</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>200.3</div>
+          </div>
+        </div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">コホート<span class="basis-mini">2026-04試行のうち</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" style="font-size:18px;color:#86efac" data-metric-key="approved_cohort">144</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>173.0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcell danger">
+        <div class="mcell-lbl">1社非承認</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">コホート<span class="basis-mini">本来ベース未取得</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="ng1_cohort">73</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>75.3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcell danger">
+        <div class="mcell-lbl">2社非承認</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">コホート<span class="basis-mini">本来ベース未取得</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="ng2_cohort">26</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>29.3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcell danger">
+        <div class="mcell-lbl">全非承認</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">コホート<span class="basis-mini">本来ベース未取得</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="ng_all_cohort">3</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>2.7</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcell info">
+        <div class="mcell-lbl">自社ローン締結</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">本来ベース<span class="basis-mini">契約予定月</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="signed_native">22</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>15.3</div>
+          </div>
+        </div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">コホート<span class="basis-mini">2026-04試行のうち</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" style="font-size:18px;color:#93c5fd" data-metric-key="signed_cohort">11</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>10.7</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcell cohort-only">
+        <div class="mcell-lbl">進行中・キャンセル</div>
+        <div class="mcell-section">
+          <div class="mcell-section-tag">コホート<span class="basis-mini">2026-04試行のうち</span></div>
+          <div class="mcell-row">
+            <div class="mcell-now" data-metric-key="in_progress_cohort">28</div>
+            <div class="mcell-avg"><span class="lbl-mini">3M</span>26.0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cohort-checksum">
+      ✓ 検算(2026-04 コホート): 試行 274 = 承認 144 + 非承認系 102(73+26+3) + 進行中 25 + キャンセル 3
+    </div>
+
+    <div class="metrics-note">
+      <strong style="color:var(--site-sub)">「本来ベース」</strong>= 信販承認は「承認日」、自社ローン締結は「契約予定日」、信販試行は「二次審査開始日」を期間判定キーに集計。<span style="color:var(--site-sub)">月をまたぐ時差により足し算では閉じない。</span><br>
+      <strong style="color:var(--site-sub)">「コホート」</strong>= その月に二次審査開始したレコード(=信販試行)を集団とし、現時点のステータス内訳を分解。<span style="color:#86efac">同月コホート内では足し算が閉じる。</span><br>
+      凍結プールは累積ストックのため月次対象外。下のフロー図参照。
+    </div>
+  </div>
+</section>
+<section class="flow-section">
+  <div class="flow-toolbar">
+    <div class="legend-row">
+      <div class="li"><div class="li-pip" style="background:var(--fs)"></div>FS</div>
+      <div class="sep2"></div>
+      <div class="li"><div class="li-dia"></div>判断</div>
+      <div class="li"><div class="li-line" style="background:var(--yes)"></div>承認/前進</div>
+      <div class="li"><div class="li-line" style="background:var(--no)"></div>非承認/離脱</div>
+    </div>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="z(0.1)">+</button>
+      <div class="zoom-lbl" id="zlbl">100%</div>
+      <button class="zoom-btn" onclick="z(-0.1)">−</button>
+      <button class="zoom-btn" style="font-size:10px;width:38px" onclick="zr()">Reset</button>
+    </div>
+  </div>
+  <div class="flow-viewport" id="fvp">
+  <div class="canvas" id="cv">
+    <div class="phase-col-wrap">
+      <div class="phase-lbl phase-lbl-fs">Phase 2 — FS（決済方法 → 信販審査）</div>
+      <svg id="svg-fs" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;display:block;font-family:'Noto Sans JP',sans-serif;"></svg>
+    </div>
+  </div></div>
+</section>
+<footer>
+  <div class="footer-l"><strong>株式会社アプラ / apra Inc.</strong> — 社内限定ドキュメント / 数値: 信販会社_実績_rawdata_kintone (2026-05-04)</div>
+  <div class="footer-r">INTERNAL USE ONLY</div>
+</footer>
+<div class="hint">🖱 ドラッグでスクロール｜Ctrl+スクロール or ± でズーム</div>
+<script>
+// ============================================================
+// データソース設定
+// ============================================================
+// GAS Web App のデプロイ後、以下のURLを書き換える
+// (デプロイ手順は apra_dashboard.gs のコメント参照)
+const GAS_ENDPOINT = 'https://script.google.com/macros/s/【ここにデプロイURLのID】/exec';
+
+// ============================================================
+// HTMLへのデータ反映
+// ============================================================
+
+/**
+ * data-metric-key 属性を持つ全ての要素を、メトリクスから値で更新
+ * 例: <div data-metric-key="frozen_1" data-metric-field="value">389</div>
+ */
+function applyMetricsToDOM(metrics) {
+  document.querySelectorAll('[data-metric-key]').forEach(el => {
+    const key = el.dataset.metricKey;
+    const field = el.dataset.metricField || 'value';
+    const m = metrics[key];
+    if (!m) return;
+    const val = m[field];
+    if (val !== undefined && val !== null) {
+      // 数値はカンマ区切りでフォーマット
+      if (field === 'value' && typeof val === 'number') {
+        el.textContent = val.toLocaleString();
+      } else {
+        el.textContent = val;
+      }
+    }
+  });
+}
+
+/**
+ * GASエンドポイントから最新データを取得
+ */
+async function loadMetrics() {
+  try {
+    const res = await fetch(GAS_ENDPOINT);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    applyMetricsToDOM(data.metrics);
+
+    // 更新時刻を表示
+    const updatedEl = document.querySelector('[data-updated-at]');
+    if (updatedEl && data.updated_at) {
+      updatedEl.textContent = '最終更新: ' + data.updated_at;
+    }
+
+    console.log('Metrics loaded:', Object.keys(data.metrics).length, 'items');
+  } catch (e) {
+    console.error('データ取得エラー:', e);
+    // エラー時はハードコードされた値のままになる
+    const errorEl = document.querySelector('[data-error-banner]');
+    if (errorEl) {
+      errorEl.style.display = 'block';
+      errorEl.textContent = '⚠ データ取得に失敗しました(' + e.message + ')。表示中の数値はキャッシュです。';
+    }
+  }
+}
+
+// ページロード時に実行(GAS_ENDPOINTが設定されていれば)
+if (GAS_ENDPOINT.indexOf('【') === -1) {
+  document.addEventListener('DOMContentLoaded', loadMetrics);
+}
+
+// ============================================================
+// 既存のフローチャート描画コード(変更なし)
+// ============================================================
+
+const SVG_NS='http://www.w3.org/2000/svg';
+const C={
+  is:'#22c55e',fs:'#f97316',mp:'#3b82f6',vp:'#a855f7',rm:'#ef4444',
+  yes:'#22c55e',no:'#ef4444',neutral:'#94a3b8',
+  // 明るい派生色(ダーク背景での大きな数字・タイトル用)
+  yesLight:'#86efac',jishaLight:'#93c5fd',frozenLight:'#d8b4fe',fsLight:'#fdba74',noLight:'#fca5a5',textBright:'#e2e8f0',
+  nodeBg:'#1a1d2e',nodeBorder:'#2e3348',
+  dBg:'#1e2135',dBorder:'#e2c86e',dText:'#f0d060',
+  text:'#e2e8f0',textSub:'#94a3b8',
+  warn:'#f59e0b',warnLight:'#fde68a',warnBg:'rgba(245,158,11,0.08)',
+  dead:'#ef4444',deadBg:'rgba(239,68,68,0.07)',
+  noteBorder:'rgba(226,200,110,0.3)',noteBg:'rgba(226,200,110,0.05)',noteText:'#c9a84c',
+  frozenAccent:'#a855f7',frozenBg:'rgba(168,85,247,0.12)',frozenStroke:'rgba(168,85,247,0.55)'
+};
+function el(tag,attrs={}){const e=document.createElementNS(SVG_NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;}
+function hexToRgb(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`${r},${g},${b}`;}
+
+function node(svg,x,y,w,h,label,color,bgColor,borderColor,r=7,fontSize=12,fontWeight='normal'){
+  const g=el('g');
+  g.appendChild(el('rect',{x,y,width:w,height:h,rx:r,ry:r,fill:bgColor,stroke:borderColor,'stroke-width':1.5}));
+  const lines=label.split('\n');const lineH=fontSize*1.4;const totalH=lines.length*lineH;
+  lines.forEach((ln,i)=>{
+    const isSub=ln.startsWith('~');
+    const txt=el('text',{x:x+w/2,y:y+(h-totalH)/2+i*lineH+(isSub?fontSize*0.85:fontSize),'text-anchor':'middle','dominant-baseline':'auto',fill:isSub?C.textSub:color,'font-size':isSub?fontSize*0.82:fontSize,'font-weight':fontWeight,'font-family':"'Noto Sans JP', sans-serif"});
+    txt.textContent=isSub?ln.slice(1):ln;g.appendChild(txt);
+  });
+  svg.appendChild(g);
+  return{cx:x+w/2,top:y,bottom:y+h,left:x,right:x+w,w,h};
+}
+function nodeWithCount(svg,x,y,w,h,label,count,color,bgColor,borderColor,r=7){
+  const g=el('g');
+  g.appendChild(el('rect',{x,y,width:w,height:h,rx:r,ry:r,fill:bgColor,stroke:borderColor,'stroke-width':1.5}));
+  const lines=label.split('\n');
+  const lineH=12*1.4;const totalH=lines.length*lineH;
+  const startY=y+(h-totalH)/2;
+  lines.forEach((ln,i)=>{
+    const isSub=ln.startsWith('~');
+    const t=el('text',{x:x+12,y:startY+i*lineH+(isSub?12*0.85:12),'text-anchor':'start','dominant-baseline':'auto',fill:isSub?C.textSub:color,'font-size':isSub?10:12,'font-weight':500,'font-family':"'Noto Sans JP',sans-serif"});
+    t.textContent=isSub?ln.slice(1):ln;g.appendChild(t);
+  });
+  const tCount=el('text',{x:x+w-12,y:y+h/2+5,'text-anchor':'end',fill:color,'font-size':16,'font-weight':700,'font-family':"'Syne',sans-serif"});
+  tCount.textContent=count;g.appendChild(tCount);
+  svg.appendChild(g);
+  return{cx:x+w/2,top:y,bottom:y+h,left:x,right:x+w,w,h};
+}
+function diamond(svg,cx,cy,hw,hh,label,color=C.dText,borderColor=C.dBorder){
+  const pts=`${cx},${cy-hh} ${cx+hw},${cy} ${cx},${cy+hh} ${cx-hw},${cy}`;
+  svg.appendChild(el('polygon',{points:pts,fill:C.dBg,stroke:borderColor,'stroke-width':1.5}));
+  const lines=label.split('\n');
+  lines.forEach((ln,i)=>{
+    const t=el('text',{x:cx,y:cy+(i-(lines.length-1)/2)*14,'text-anchor':'middle','dominant-baseline':'middle',fill:color,'font-size':11,'font-weight':500,'font-family':"'Noto Sans JP',sans-serif"});
+    t.textContent=ln;svg.appendChild(t);
+  });
+  return{cx,top:cy-hh,bottom:cy+hh,left:cx-hw,right:cx+hw,cy};
+}
+function varrow(svg,x,y1,y2,color,label='',labelSide='right'){
+  const g=el('g');
+  g.appendChild(el('line',{x1:x,y1,x2:x,y2:y2-7,stroke:color,'stroke-width':2}));
+  g.appendChild(el('polygon',{points:`${x},${y2} ${x-5},${y2-8} ${x+5},${y2-8}`,fill:color}));
+  if(label){
+    const t=el('text',{x:labelSide==='right'?x+6:x-6,y:(y1+y2)/2,'dominant-baseline':'middle',fill:color,'font-size':10,'font-family':"'IBM Plex Mono',monospace",'text-anchor':labelSide==='right'?'start':'end'});
+    t.textContent=label;g.appendChild(t);
+  }
+  svg.appendChild(g);
+}
+function elbow(svg,x1,y1,x2,y2,elbowY,color,label=''){
+  const g=el('g');
+  g.appendChild(el('line',{x1,y1,x2:x1,y2:elbowY,stroke:color,'stroke-width':2}));
+  g.appendChild(el('line',{x1,y1:elbowY,x2,y2:elbowY,stroke:color,'stroke-width':2}));
+  g.appendChild(el('line',{x1:x2,y1:elbowY,x2,y2:y2-7,stroke:color,'stroke-width':2}));
+  g.appendChild(el('polygon',{points:`${x2},${y2} ${x2-5},${y2-8} ${x2+5},${y2-8}`,fill:color}));
+  if(label){
+    const t=el('text',{x:x2+6,y:elbowY-6,'dominant-baseline':'middle',fill:color,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+    t.textContent=label;g.appendChild(t);
+  }
+  svg.appendChild(g);
+}
+function noteBox(svg,x,y,w,h,lines){
+  svg.appendChild(el('rect',{x,y,width:w,height:h,rx:6,fill:C.noteBg,stroke:C.noteBorder,'stroke-width':1,'stroke-dasharray':'4,3'}));
+  lines.forEach((ln,i)=>{
+    const t=el('text',{x:x+w/2,y:y+14+i*14,'text-anchor':'middle',fill:C.noteText,'font-size':10,'font-family':"'Noto Sans JP',sans-serif"});
+    t.textContent=ln;svg.appendChild(t);
+  });
+  return{cx:x+w/2,top:y,bottom:y+h,left:x,right:x+w,w,h};
+}
+
+function buildFS(svg){
+  // ═══════════════════════════════════════════════════════
+  // レーン定義(全要素が被らない座標設計)
+  // ═══════════════════════════════════════════════════════
+  const W = 2200;          // キャンバス幅(右側に余裕を持たせる)
+  const MAIN = 980;        // 信販審査の本流(中央寄り)
+  const NW = 240, NH = 56;
+  const SN = 200, SH = 64;
+  const GAP = 56;          // 縦間隔をやや広めに
+  const NODE_HALF = SN/2;  // = 100
+
+  // 左側レーン
+  const HK_X = 220;        // 本人確認待ち(共通)
+  const HK_WAIT_W = 200;
+  const RE_X = 540;        // 再審査ノード
+
+  // 決済方法のレーン(左中央)
+  const CASH_X = 480;
+  const CC_X = 700;
+
+  // 本流(信販)
+  // MAIN = 980
+
+  // 右側レーン
+  const NOTE_RIGHT_X = MAIN + NODE_HALF + 30;  // 本流ノードの右にnoteBox置く起点 = 1110
+  const FROZEN_X = MAIN + NODE_HALF + 280;      // 凍結プール = 1260(本流から十分離す)
+  const FROZEN_W = 220;
+  const FROZEN_H = 100;
+  const JISHA_DIRECT_X = MAIN + NODE_HALF + 580;  // 自社ローン直接の経由X = 1560
+  const CANCEL_X = 1980;   // キャンセル(右端)
+
+  let y = 30;
+
+  // ─── 契約 → 決済方法は? ───────────────────────────
+  node(svg,MAIN-NW/2,y,NW,NH,'📝 契約',C.text,'rgba(249,115,22,0.12)','rgba(249,115,22,0.5)',7,13,'bold');
+  y+=NH; varrow(svg,MAIN,y,y+GAP,C.fs); y+=GAP;
+
+  const dPay=diamond(svg,MAIN,y+60,96,60,'決済方法は？');
+  y+=120;
+
+  // ─── 現金・クレカ分岐 ─────────────────────────────
+  const cashT=y+GAP;
+  elbow(svg,dPay.left,dPay.cy,CASH_X,cashT,dPay.cy,C.neutral,'現金');
+  nodeWithCount(svg,CASH_X-SN/2,cashT,SN,SH,'✅ 進行開始\n~（現金）','—',C.yesLight,'rgba(34,197,94,0.08)',C.yes);
+  const cashBottomY=cashT+SH;
+
+  const ccT=y+GAP;
+  elbow(svg,dPay.left,dPay.cy,CC_X,ccT,dPay.cy,C.neutral,'クレカ');
+  nodeWithCount(svg,CC_X-SN/2,ccT,SN,SH,'✅ 進行開始\n~（クレカ）','—',C.yesLight,'rgba(34,197,94,0.08)',C.yes);
+  const ccBottomY=ccT+SH;
+
+  // 自社ローン直接(右側)
+  const jishaFromX=dPay.right, jishaFromY=dPay.cy;
+
+  // 信販ルート(本流・下方向)
+  varrow(svg,MAIN,y,y+GAP,C.fs,'信販','right'); y+=GAP;
+
+  // ─── 信販フロー ────────────────────────────────────
+  const ANNAI_H  = 72;
+  const SHINSA_H = 72;
+  const DENY_H   = 72;
+  const BTW_GAP  = 56;
+
+  // 1社目案内中
+  const S1_ANNAI_Y = y;
+  nodeWithCount(svg,MAIN-SN/2,S1_ANNAI_Y,SN,ANNAI_H,'信販1社目 案内中\n~進行中ステータス','21',C.fsLight,'rgba(249,115,22,0.05)','rgba(249,115,22,0.3)');
+
+  // 1社目審査中
+  const S1_SHINSA_Y = S1_ANNAI_Y+ANNAI_H+BTW_GAP;
+  varrow(svg,MAIN,S1_ANNAI_Y+ANNAI_H,S1_SHINSA_Y,C.fs);
+  nodeWithCount(svg,MAIN-SN/2,S1_SHINSA_Y,SN,SHINSA_H,'信販1社目 審査中\n~審査結果待ち','40',C.fsLight,'rgba(249,115,22,0.10)','rgba(249,115,22,0.45)');
+
+  // 1社目非承認
+  const S1_DENY_Y = S1_SHINSA_Y+SHINSA_H+BTW_GAP;
+  varrow(svg,MAIN,S1_SHINSA_Y+SHINSA_H,S1_DENY_Y,C.no,'非承認','right');
+  nodeWithCount(svg,MAIN-SN/2,S1_DENY_Y,SN,DENY_H,'❌ 1社目非承認\n~うち2社目進行 710','1,314',C.noLight,'rgba(239,68,68,0.08)','rgba(239,68,68,0.42)');
+
+  // 1社目非承認 → 1社凍結(右へ分岐)
+  const frozenY = S1_DENY_Y + 4;
+  // 矢印
+  svg.appendChild(el('line',{x1:MAIN+SN/2,y1:S1_DENY_Y+DENY_H/2,x2:FROZEN_X-10,y2:S1_DENY_Y+DENY_H/2,stroke:C.frozenAccent,'stroke-width':2}));
+  svg.appendChild(el('polygon',{points:`${FROZEN_X-10},${S1_DENY_Y+DENY_H/2} ${FROZEN_X-20},${S1_DENY_Y+DENY_H/2-5} ${FROZEN_X-20},${S1_DENY_Y+DENY_H/2+5}`,fill:C.frozenAccent}));
+  const fLbl=el('text',{x:(MAIN+SN/2+FROZEN_X)/2,y:S1_DENY_Y+DENY_H/2-10,'text-anchor':'middle',fill:C.frozenLight,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  fLbl.textContent='2社目に進めず凍結'; svg.appendChild(fLbl);
+
+  // 1社凍結ボックス
+  svg.appendChild(el('rect',{x:FROZEN_X,y:frozenY,width:FROZEN_W,height:FROZEN_H,rx:8,
+    fill:C.frozenBg,stroke:C.frozenStroke,'stroke-width':2}));
+  const frozenT=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozenY+22,'text-anchor':'middle',fill:C.frozenLight,'font-size':12,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  frozenT.textContent='❄ 信販1社凍結'; svg.appendChild(frozenT);
+  const frozenC=el('text',{x:FROZEN_X+FROZEN_W/2-10,y:frozenY+54,'text-anchor':'middle',fill:C.frozenLight,'font-size':28,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  frozenC.textContent='389'; svg.appendChild(frozenC);
+  const frozenSubUnit=el('text',{x:FROZEN_X+FROZEN_W/2+30,y:frozenY+54,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  frozenSubUnit.textContent='件'; svg.appendChild(frozenSubUnit);
+  const frozenSub2=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozenY+76,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'Noto Sans JP',sans-serif"});
+  frozenSub2.textContent='1社目NG×着金0×契約'; svg.appendChild(frozenSub2);
+  const frozenSub3=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozenY+92,'text-anchor':'middle',fill:C.frozenLight,'font-size':10,'font-family':"'Noto Sans JP',sans-serif",'font-style':'italic'});
+  frozenSub3.textContent='頭金緩和→再アプローチ可'; svg.appendChild(frozenSub3);
+
+  // 2社目案内中
+  const S2_ANNAI_Y = S1_DENY_Y+DENY_H+BTW_GAP;
+  varrow(svg,MAIN,S1_DENY_Y+DENY_H,S2_ANNAI_Y,C.no);
+  nodeWithCount(svg,MAIN-SN/2,S2_ANNAI_Y,SN,ANNAI_H,'信販2社目 案内中\n~進行中ステータス','14',C.fsLight,'rgba(249,115,22,0.05)','rgba(249,115,22,0.3)');
+
+  // 2社目審査中
+  const S2_SHINSA_Y = S2_ANNAI_Y+ANNAI_H+BTW_GAP;
+  varrow(svg,MAIN,S2_ANNAI_Y+ANNAI_H,S2_SHINSA_Y,C.fs);
+  nodeWithCount(svg,MAIN-SN/2,S2_SHINSA_Y,SN,SHINSA_H,'信販2社目 審査中\n~審査結果待ち','9',C.fsLight,'rgba(249,115,22,0.10)','rgba(249,115,22,0.45)');
+
+  // 2社目非承認
+  const S2_DENY_Y = S2_SHINSA_Y+SHINSA_H+BTW_GAP;
+  varrow(svg,MAIN,S2_SHINSA_Y+SHINSA_H,S2_DENY_Y,C.no,'非承認','right');
+  nodeWithCount(svg,MAIN-SN/2,S2_DENY_Y,SN,DENY_H,'❌ 2社目非承認\n~うち3社目進行 58','372',C.noLight,'rgba(239,68,68,0.08)','rgba(239,68,68,0.42)');
+
+  // 2社目非承認 → 2社凍結(右へ分岐)
+  const frozen2Y = S2_DENY_Y + 4;
+  svg.appendChild(el('line',{x1:MAIN+SN/2,y1:S2_DENY_Y+DENY_H/2,x2:FROZEN_X-10,y2:S2_DENY_Y+DENY_H/2,stroke:C.frozenAccent,'stroke-width':2}));
+  svg.appendChild(el('polygon',{points:`${FROZEN_X-10},${S2_DENY_Y+DENY_H/2} ${FROZEN_X-20},${S2_DENY_Y+DENY_H/2-5} ${FROZEN_X-20},${S2_DENY_Y+DENY_H/2+5}`,fill:C.frozenAccent}));
+  const f2Lbl=el('text',{x:(MAIN+SN/2+FROZEN_X)/2,y:S2_DENY_Y+DENY_H/2-10,'text-anchor':'middle',fill:C.frozenLight,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  f2Lbl.textContent='3社目に進めず凍結'; svg.appendChild(f2Lbl);
+
+  // 2社凍結ボックス(より深刻なので濃い枠)
+  svg.appendChild(el('rect',{x:FROZEN_X,y:frozen2Y,width:FROZEN_W,height:FROZEN_H,rx:8,
+    fill:'rgba(168,85,247,0.18)',stroke:'rgba(168,85,247,0.7)','stroke-width':2.5}));
+  const f2T=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozen2Y+22,'text-anchor':'middle',fill:'#e9d5ff','font-size':12,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  f2T.textContent='❄ 信販2社凍結'; svg.appendChild(f2T);
+  const f2Tag=el('text',{x:FROZEN_X+FROZEN_W-12,y:frozen2Y+22,'text-anchor':'end',fill:'#fca5a5','font-size':9,'font-weight':600,'font-family':"'IBM Plex Mono',monospace"});
+  f2Tag.textContent='深刻'; svg.appendChild(f2Tag);
+  const f2C=el('text',{x:FROZEN_X+FROZEN_W/2-10,y:frozen2Y+54,'text-anchor':'middle',fill:'#e9d5ff','font-size':28,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  f2C.textContent='171'; svg.appendChild(f2C);
+  const f2Unit=el('text',{x:FROZEN_X+FROZEN_W/2+30,y:frozen2Y+54,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  f2Unit.textContent='件'; svg.appendChild(f2Unit);
+  const f2Sub=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozen2Y+76,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'Noto Sans JP',sans-serif"});
+  f2Sub.textContent='2社目NG×着金0×契約'; svg.appendChild(f2Sub);
+  const f2Sub2=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozen2Y+92,'text-anchor':'middle',fill:'#e9d5ff','font-size':10,'font-family':"'Noto Sans JP',sans-serif",'font-style':'italic'});
+  f2Sub2.textContent='優先順位 高'; svg.appendChild(f2Sub2);
+
+  // 3社目案内中
+  const S3_ANNAI_Y = S2_DENY_Y+DENY_H+BTW_GAP;
+  varrow(svg,MAIN,S2_DENY_Y+DENY_H,S3_ANNAI_Y,C.no);
+  // 「3社目審査(稀)」noteBoxは本流ノードの左側に配置(本人確認待ちボックスとぶつからないよう左端揃えで)
+  noteBox(svg,MAIN-SN/2-220,S3_ANNAI_Y+10,200,40,['3社目審査（稀）','58件 / 13%が進行']);
+  nodeWithCount(svg,MAIN-SN/2,S3_ANNAI_Y,SN,ANNAI_H,'信販3社目 案内中\n~進行中ステータス','—',C.fsLight,'rgba(249,115,22,0.05)','rgba(249,115,22,0.3)');
+
+  // 3社目審査中
+  const S3_SHINSA_Y = S3_ANNAI_Y+ANNAI_H+BTW_GAP;
+  varrow(svg,MAIN,S3_ANNAI_Y+ANNAI_H,S3_SHINSA_Y,C.fs);
+  nodeWithCount(svg,MAIN-SN/2,S3_SHINSA_Y,SN,SHINSA_H,'信販3社目 審査中\n~審査結果待ち','2',C.fsLight,'rgba(249,115,22,0.10)','rgba(249,115,22,0.45)');
+
+  // 3社目非承認
+  const S3_DENY_Y = S3_SHINSA_Y+SHINSA_H+BTW_GAP;
+  varrow(svg,MAIN,S3_SHINSA_Y+SHINSA_H,S3_DENY_Y,C.no,'非承認','right');
+  nodeWithCount(svg,MAIN-SN/2,S3_DENY_Y,SN,DENY_H,'❌ 3社目非承認\n~3社目で承認 14件は承認系へ','42',C.noLight,'rgba(239,68,68,0.08)','rgba(239,68,68,0.42)');
+
+  // 全非承認
+  const ALL_DENY_Y = S3_DENY_Y+DENY_H+BTW_GAP;
+  varrow(svg,MAIN,S3_DENY_Y+DENY_H,ALL_DENY_Y,C.no);
+  nodeWithCount(svg,MAIN-110,ALL_DENY_Y,220,SH,'🚫 信販全非承認\n~自社ローン候補 確定','42',C.noLight,'rgba(239,68,68,0.12)','rgba(239,68,68,0.5)');
+
+  // 全非承認 → 全凍結(右へ分岐)
+  const frozen3Y = ALL_DENY_Y - 8;
+  const FROZEN3_H = 80;
+  svg.appendChild(el('line',{x1:MAIN+110,y1:ALL_DENY_Y+SH/2,x2:FROZEN_X-10,y2:ALL_DENY_Y+SH/2,stroke:C.frozenAccent,'stroke-width':2}));
+  svg.appendChild(el('polygon',{points:`${FROZEN_X-10},${ALL_DENY_Y+SH/2} ${FROZEN_X-20},${ALL_DENY_Y+SH/2-5} ${FROZEN_X-20},${ALL_DENY_Y+SH/2+5}`,fill:C.frozenAccent}));
+  const f3Lbl=el('text',{x:(MAIN+110+FROZEN_X)/2,y:ALL_DENY_Y+SH/2-10,'text-anchor':'middle',fill:C.frozenLight,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  f3Lbl.textContent='全社NGで凍結'; svg.appendChild(f3Lbl);
+
+  // 全凍結ボックス(最深刻、最も濃い枠)
+  svg.appendChild(el('rect',{x:FROZEN_X,y:frozen3Y,width:FROZEN_W,height:FROZEN3_H,rx:8,
+    fill:'rgba(168,85,247,0.24)',stroke:'rgba(168,85,247,0.85)','stroke-width':3}));
+  const f3T=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozen3Y+22,'text-anchor':'middle',fill:'#f3e8ff','font-size':12,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  f3T.textContent='❄ 全凍結'; svg.appendChild(f3T);
+  const f3Tag=el('text',{x:FROZEN_X+FROZEN_W-12,y:frozen3Y+22,'text-anchor':'end',fill:'#fca5a5','font-size':9,'font-weight':600,'font-family':"'IBM Plex Mono',monospace"});
+  f3Tag.textContent='最深刻'; svg.appendChild(f3Tag);
+  const f3C=el('text',{x:FROZEN_X+FROZEN_W/2-10,y:frozen3Y+50,'text-anchor':'middle',fill:'#f3e8ff','font-size':24,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  f3C.textContent='27'; svg.appendChild(f3C);
+  const f3Unit=el('text',{x:FROZEN_X+FROZEN_W/2+24,y:frozen3Y+50,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  f3Unit.textContent='件'; svg.appendChild(f3Unit);
+  const f3Sub=el('text',{x:FROZEN_X+FROZEN_W/2,y:frozen3Y+68,'text-anchor':'middle',fill:'#f3e8ff','font-size':10,'font-family':"'Noto Sans JP',sans-serif",'font-style':'italic'});
+  f3Sub.textContent='優先順位 最高'; svg.appendChild(f3Sub);
+
+  // キャンセル(右端)
+  nodeWithCount(svg,CANCEL_X-SN/2,S1_ANNAI_Y+GAP,SN,SH,'⛔ キャンセル済み\n~顧客都合・取り下げ','68',C.textSub,'rgba(148,163,184,0.05)','rgba(148,163,184,0.25)');
+
+  // ─── 本人確認待ち(共通・縦長・左端)─────────────
+  const HK_TOP    = S1_SHINSA_Y - 30;
+  const HK_BOTTOM = S3_DENY_Y + DENY_H + 30;
+  const HK_H      = HK_BOTTOM - HK_TOP;
+
+  const hkRect = el('rect',{x:HK_X-HK_WAIT_W/2,y:HK_TOP,width:HK_WAIT_W,height:HK_H,rx:8,
+    fill:'rgba(148,163,184,0.07)',stroke:'rgba(148,163,184,0.35)','stroke-width':1.5});
+  svg.appendChild(hkRect);
+  const hkTitle=el('text',{x:HK_X,y:HK_TOP+24,'text-anchor':'middle',fill:C.textSub,'font-size':12,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  hkTitle.textContent='本人確認待ち'; svg.appendChild(hkTitle);
+  const hkSub=el('text',{x:HK_X,y:HK_TOP+42,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  hkSub.textContent='（共通）'; svg.appendChild(hkSub);
+  const hkCount=el('text',{x:HK_X-10,y:HK_TOP+72,'text-anchor':'middle',fill:C.textBright,'font-size':24,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  hkCount.textContent='78'; svg.appendChild(hkCount);
+  const hkCountSub=el('text',{x:HK_X+30,y:HK_TOP+72,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  hkCountSub.textContent='件'; svg.appendChild(hkCountSub);
+
+  // 各審査中 → 本人確認待ち(水平矢印)
+  [S1_SHINSA_Y,S2_SHINSA_Y,S3_SHINSA_Y].forEach((sy,i)=>{
+    const midY = sy+SHINSA_H/2;
+    svg.appendChild(el('line',{x1:MAIN-SN/2,y1:midY,x2:HK_X+HK_WAIT_W/2+10,y2:midY,stroke:C.neutral,'stroke-width':2}));
+    svg.appendChild(el('polygon',{points:`${HK_X+HK_WAIT_W/2+10},${midY} ${HK_X+HK_WAIT_W/2+20},${midY-5} ${HK_X+HK_WAIT_W/2+20},${midY+5}`,fill:C.neutral}));
+    const lbl=el('text',{x:(MAIN-SN/2+HK_X+HK_WAIT_W/2)/2,y:midY-10,'text-anchor':'middle',fill:C.textSub,'font-size':9,'font-family':"'IBM Plex Mono',monospace"});
+    lbl.textContent=`${i+1}社目から`; svg.appendChild(lbl);
+  });
+
+  // 本人確認 → 非承認(まれ)→各社非承認ボックス
+  [
+    {denyY:S1_DENY_Y, label:'非承認(まれ)→1社目'},
+    {denyY:S2_DENY_Y, label:'非承認(まれ)→2社目'},
+    {denyY:S3_DENY_Y, label:'非承認(まれ)→3社目'},
+  ].forEach(({denyY,label})=>{
+    const targetMidY = denyY + DENY_H/2;
+    svg.appendChild(el('line',{x1:HK_X+HK_WAIT_W/2,y1:targetMidY,x2:MAIN-SN/2-10,y2:targetMidY,stroke:C.no,'stroke-width':1.5,'stroke-dasharray':'5,3'}));
+    svg.appendChild(el('polygon',{points:`${MAIN-SN/2-10},${targetMidY} ${MAIN-SN/2-20},${targetMidY-5} ${MAIN-SN/2-20},${targetMidY+5}`,fill:C.no}));
+    const midX = (HK_X+HK_WAIT_W/2 + MAIN-SN/2)/2;
+    const lbl=el('text',{x:midX,y:targetMidY-10,'text-anchor':'middle',fill:C.noLight,'font-size':9,'font-family':"'IBM Plex Mono',monospace"});
+    lbl.textContent=label; svg.appendChild(lbl);
+  });
+
+  y = ALL_DENY_Y+SH+GAP;
+
+  // ─── ダウンセル等試して再審査する? ───────────────
+  varrow(svg,MAIN,ALL_DENY_Y+SH,y,C.no);
+  varrow(svg,MAIN,y,y+GAP,C.neutral); y+=GAP;
+
+  const d6=diamond(svg,MAIN,y+60,116,60,'ダウンセル等試して\n再審査する？');
+  y+=120;
+
+  const reT=y+GAP;
+  elbow(svg,d6.left,d6.cy,RE_X,reT,d6.cy,C.yes,'YES');
+  nodeWithCount(svg,RE_X-SN/2,reT,SN,SH,'信販\n再審査','—',C.fsLight,'rgba(249,115,22,0.08)','rgba(249,115,22,0.35)');
+
+  // 再審査 → 本人確認待ち(共通)右端へ
+  const RE_HK_MID_Y = reT + SH/2;
+  const newHkH = RE_HK_MID_Y - HK_TOP + 16;
+  hkRect.setAttribute('height', Math.max(HK_H, newHkH));
+  svg.appendChild(el('line',{x1:RE_X-SN/2,y1:RE_HK_MID_Y,x2:HK_X+HK_WAIT_W/2+10,y2:RE_HK_MID_Y,stroke:C.neutral,'stroke-width':2}));
+  svg.appendChild(el('polygon',{points:`${HK_X+HK_WAIT_W/2+10},${RE_HK_MID_Y} ${HK_X+HK_WAIT_W/2+20},${RE_HK_MID_Y-5} ${HK_X+HK_WAIT_W/2+20},${RE_HK_MID_Y+5}`,fill:C.neutral}));
+
+  // 再審査→否決(下)
+  varrow(svg,RE_X,reT+SH,reT+SH+GAP,C.no,'否決','right');
+
+  const NO_X=MAIN+340;
+  elbow(svg,d6.right,d6.cy,NO_X,reT,d6.cy,C.no,'NO');
+  const slJY=reT+SH+GAP+SH+GAP;
+  varrow(svg,RE_X,reT+SH+GAP,slJY,C.no);
+  varrow(svg,NO_X,reT,slJY,C.no);
+  svg.appendChild(el('line',{x1:RE_X,y1:slJY,x2:NO_X,y2:slJY,stroke:C.neutral,'stroke-width':1,'stroke-dasharray':'4,3'}));
+  varrow(svg,MAIN,slJY,slJY+GAP,C.neutral); y=slJY+GAP;
+
+  // ─── 信販承認(共通)──────────────────────────────
+  const AP_H   = 100;
+  const AP_TOP = y;
+  const hkFinalH = Math.max(HK_H, newHkH);
+  const hkFinalBottom = HK_TOP + hkFinalH;
+  varrow(svg,HK_X,hkFinalBottom,AP_TOP,C.yes);
+  svg.appendChild(el('rect',{x:HK_X-HK_WAIT_W/2,y:AP_TOP,width:HK_WAIT_W,height:AP_H,rx:8,
+    fill:'rgba(34,197,94,0.09)',stroke:C.yes,'stroke-width':1.5}));
+  const apTitle=el('text',{x:HK_X,y:AP_TOP+24,'text-anchor':'middle',fill:C.yesLight,'font-size':12,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  apTitle.textContent='✅ 信販承認'; svg.appendChild(apTitle);
+  const apSub=el('text',{x:HK_X,y:AP_TOP+42,'text-anchor':'middle',fill:C.yesLight,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  apSub.textContent='（共通・承認系の合算）'; svg.appendChild(apSub);
+  const apCount=el('text',{x:HK_X,y:AP_TOP+72,'text-anchor':'middle',fill:C.yesLight,'font-size':24,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  apCount.textContent='2,030'; svg.appendChild(apCount);
+  const apSub2=el('text',{x:HK_X,y:AP_TOP+92,'text-anchor':'middle',fill:C.yesLight,'font-size':10,'font-family':"'Noto Sans JP',sans-serif"});
+  apSub2.textContent='→ 商品分岐バーへ'; svg.appendChild(apSub2);
+
+  // ─── 自社ローン候補(母数) と 締結(2ノード並列)────
+  // y は再審査ダイヤから抜けたあとの位置
+  // 上に40pxの余白を入れる
+  y += 40;
+
+  const POOL_W = 280, POOL_H = 110;
+  const POOL_X = MAIN - POOL_W - 40;     // 母数(左)
+  const SIGNED_X = MAIN + 40;            // 締結(右)
+
+  // 候補(母数)ノード
+  svg.appendChild(el('rect',{x:POOL_X,y:y,width:POOL_W,height:POOL_H,rx:10,
+    fill:'rgba(168,85,247,0.10)',stroke:C.frozenAccent,'stroke-width':2}));
+  const poolT=el('text',{x:POOL_X+16,y:y+24,fill:C.frozenLight,'font-size':13,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  poolT.textContent='🎯 自社ローン候補(母数)'; svg.appendChild(poolT);
+  const poolC=el('text',{x:POOL_X+POOL_W-16,y:y+58,'text-anchor':'end',fill:C.frozenLight,'font-size':36,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  poolC.textContent='1,018'; svg.appendChild(poolC);
+  const poolSub1=el('text',{x:POOL_X+16,y:y+78,fill:C.textSub,'font-size':11,'font-family':"'IBM Plex Mono',monospace"});
+  poolSub1.textContent='1社604 + 2社372 + 全42'; svg.appendChild(poolSub1);
+  const poolSub2=el('text',{x:POOL_X+16,y:y+92,fill:C.textSub,'font-size':11,'font-family':"'IBM Plex Mono',monospace"});
+  poolSub2.textContent='うち凍結587(389+171+27)'; svg.appendChild(poolSub2);
+  const poolSub3=el('text',{x:POOL_X+16,y:y+POOL_H-8,fill:C.frozenLight,'font-size':10,'font-family':"'Noto Sans JP',sans-serif",'font-style':'italic'});
+  poolSub3.textContent='提案できる可能性のある層'; svg.appendChild(poolSub3);
+
+  // 締結ノード
+  svg.appendChild(el('rect',{x:SIGNED_X,y:y,width:POOL_W,height:POOL_H,rx:10,
+    fill:'rgba(59,130,246,0.14)',stroke:C.jisha,'stroke-width':2.5}));
+  const signedT=el('text',{x:SIGNED_X+16,y:y+24,fill:C.jishaLight,'font-size':13,'font-weight':700,'font-family':"'Noto Sans JP',sans-serif"});
+  signedT.textContent='🏦 自社ローン締結'; svg.appendChild(signedT);
+  const signedC=el('text',{x:SIGNED_X+POOL_W-16,y:y+58,'text-anchor':'end',fill:C.jishaLight,'font-size':36,'font-weight':800,'font-family':"'Syne',sans-serif"});
+  signedC.textContent='178'; svg.appendChild(signedC);
+  const signedSub1=el('text',{x:SIGNED_X+16,y:y+78,fill:C.textSub,'font-size':11,'font-family':"'IBM Plex Mono',monospace"});
+  signedSub1.textContent='決済=自社ローン × 契約 or PJ進行'; svg.appendChild(signedSub1);
+  const signedSub2=el('text',{x:SIGNED_X+16,y:y+92,fill:C.textSub,'font-size':11,'font-family':"'IBM Plex Mono',monospace"});
+  signedSub2.textContent='信販NG経由 104 + 直接 71 + 他 3'; svg.appendChild(signedSub2);
+  const signedSub3=el('text',{x:SIGNED_X+16,y:y+POOL_H-8,fill:C.jishaLight,'font-size':10,'font-family':"'Noto Sans JP',sans-serif",'font-style':'italic'});
+  signedSub3.textContent='実際に締結に至った層'; svg.appendChild(signedSub3);
+
+  // 候補→締結の矢印(変換)
+  const conversionY = y + POOL_H/2;
+  svg.appendChild(el('line',{x1:POOL_X+POOL_W,y1:conversionY,x2:SIGNED_X-12,y2:conversionY,stroke:C.jisha,'stroke-width':2,'stroke-dasharray':'5,4'}));
+  svg.appendChild(el('polygon',{points:`${SIGNED_X-12},${conversionY} ${SIGNED_X-22},${conversionY-5} ${SIGNED_X-22},${conversionY+5}`,fill:C.jisha}));
+  const convLbl=el('text',{x:(POOL_X+POOL_W+SIGNED_X)/2,y:conversionY-12,'text-anchor':'middle',fill:C.jishaLight,'font-size':11,'font-weight':700,'font-family':"'IBM Plex Mono',monospace"});
+  convLbl.textContent='転換 約10%'; svg.appendChild(convLbl);
+  const convNote=el('text',{x:(POOL_X+POOL_W+SIGNED_X)/2,y:conversionY+22,'text-anchor':'middle',fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  convNote.textContent='(凍結357は転換ゼロ)'; svg.appendChild(convNote);
+
+  // 全非承認 → 候補(母数)ノードへの流入線
+  // 全非承認ノードの中央下から、母数ノードの中央上へ
+  svg.appendChild(el('line',{x1:MAIN,y1:slJY,x2:MAIN,y2:y-20,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  // フローのelbow
+  svg.appendChild(el('line',{x1:MAIN,y1:y-20,x2:POOL_X+POOL_W/2,y2:y-20,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  svg.appendChild(el('line',{x1:POOL_X+POOL_W/2,y1:y-20,x2:POOL_X+POOL_W/2,y2:y-2,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  svg.appendChild(el('polygon',{points:`${POOL_X+POOL_W/2},${y} ${POOL_X+POOL_W/2-5},${y-10} ${POOL_X+POOL_W/2+5},${y-10}`,fill:C.frozenAccent}));
+
+  // 凍結プール3カテゴリ → 候補(母数)へ流入
+  // 全凍結ボックス(最も下にある)の底から下に伸ばし、候補母数ノードの右上へ
+  const fOutY = frozen3Y + FROZEN3_H + 24;
+  svg.appendChild(el('line',{x1:FROZEN_X+FROZEN_W/2,y1:frozen3Y+FROZEN3_H,x2:FROZEN_X+FROZEN_W/2,y2:fOutY,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  // 候補母数の上に向かう経路
+  const fJoinY = y - 20;
+  svg.appendChild(el('line',{x1:FROZEN_X+FROZEN_W/2,y1:fOutY,x2:FROZEN_X+FROZEN_W/2,y2:fJoinY,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  svg.appendChild(el('line',{x1:FROZEN_X+FROZEN_W/2,y1:fJoinY,x2:POOL_X+POOL_W*0.75,y2:fJoinY,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  svg.appendChild(el('line',{x1:POOL_X+POOL_W*0.75,y1:fJoinY,x2:POOL_X+POOL_W*0.75,y2:y-2,stroke:C.frozenAccent,'stroke-width':1.5,'stroke-dasharray':'5,4'}));
+  svg.appendChild(el('polygon',{points:`${POOL_X+POOL_W*0.75},${y} ${POOL_X+POOL_W*0.75-5},${y-10} ${POOL_X+POOL_W*0.75+5},${y-10}`,fill:C.frozenAccent}));
+  const fInLbl=el('text',{x:FROZEN_X+FROZEN_W/2+10,y:fOutY+12,fill:C.frozenLight,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  fInLbl.textContent='3凍結→候補(母数) 計587'; svg.appendChild(fInLbl);
+
+  // 決済方法→自社ローン直接(右上から、締結ノードへ)
+  svg.appendChild(el('line',{x1:jishaFromX,y1:jishaFromY,x2:JISHA_DIRECT_X,y2:jishaFromY,stroke:C.neutral,'stroke-width':2}));
+  svg.appendChild(el('line',{x1:JISHA_DIRECT_X,y1:jishaFromY,x2:JISHA_DIRECT_X,y2:y+POOL_H/2,stroke:C.neutral,'stroke-width':2}));
+  svg.appendChild(el('line',{x1:JISHA_DIRECT_X,y1:y+POOL_H/2,x2:SIGNED_X+POOL_W+10,y2:y+POOL_H/2,stroke:C.neutral,'stroke-width':2}));
+  svg.appendChild(el('polygon',{points:`${SIGNED_X+POOL_W+10},${y+POOL_H/2} ${SIGNED_X+POOL_W+20},${y+POOL_H/2-5} ${SIGNED_X+POOL_W+20},${y+POOL_H/2+5}`,fill:C.neutral,transform:`rotate(180,${SIGNED_X+POOL_W+15},${y+POOL_H/2})`}));
+  const jLbl=el('text',{x:JISHA_DIRECT_X+10,y:jishaFromY-12,fill:C.textSub,'font-size':10,'font-family':"'IBM Plex Mono',monospace"});
+  jLbl.textContent='自社ローン直接 71件(信販なし)'; svg.appendChild(jLbl);
+
+  y+=POOL_H+24; varrow(svg,MAIN,y,y+GAP,C.fs); y+=GAP;
+
+  // ─── RM対応 ────────────────────────────────────────
+  node(svg,MAIN-130,y,260,SH,'📤 FSがSlackワークフロー送信\n~（覚書締結後・頭金入金まではFSが対応）',C.warnLight,'rgba(245,158,11,0.05)',C.warn,6,11);
+  // ワークフロー送信内容のnoteは右側にゆとりを持って配置
+  const wfX=MAIN+170,wfW=300,wfH=140;
+  svg.appendChild(el('rect',{x:wfX,y:y,width:wfW,height:wfH,rx:6,fill:'rgba(245,158,11,0.04)',stroke:'rgba(245,158,11,0.2)','stroke-width':1,'stroke-dasharray':'4,3'}));
+  const wfT=el('text',{x:wfX+wfW/2,y:y+18,'text-anchor':'middle',fill:C.warnLight,'font-size':10,'font-weight':700,'font-family':"'IBM Plex Mono',monospace"});
+  wfT.textContent='📋 ワークフロー送信内容'; svg.appendChild(wfT);
+  ['氏名 & ヨミ / PONSE URL','サービス名','契約金額 / 頭金設定金額','頭金入金予定日','1回目・2回目以降引落金額','身分証 / 緊急連絡先','特記事項'].forEach((ln,i)=>{
+    const t=el('text',{x:wfX+12,y:y+38+i*14,fill:C.textSub,'font-size':10,'font-family':"'Noto Sans JP',sans-serif"});
+    t.textContent='・'+ln; svg.appendChild(t);
+  });
+  y+=SH; varrow(svg,MAIN,y,y+GAP,C.warn); y+=GAP;
+
+  node(svg,MAIN-130,y,260,SH,'🔔 RMがワークフロー受信\n~収納代行（ワイドネット）登録',C.warnLight,'rgba(245,158,11,0.05)',C.warn,6,11);
+  y+=SH; varrow(svg,MAIN,y,y+GAP,C.warn); y+=GAP;
+
+  node(svg,MAIN-130,y,260,108,'📊 RM継続管理\n~毎月の引落確認\n~未引落 → 現金振込追客\n~滞納管理',C.warnLight,'rgba(245,158,11,0.05)',C.warn,6,11);
+  y+=108; varrow(svg,MAIN,y,y+GAP*2,C.fs); y+=GAP*2;
+
+  // ─── 商品?バー ─────────────────────────────────────
+  const barY=y,barX=60,barW=W-120,barH=72;
+
+  [
+    {x:CASH_X, fromY:cashBottomY, color:C.neutral},
+    {x:CC_X,   fromY:ccBottomY,   color:C.neutral},
+    {x:HK_X,   fromY:AP_TOP+AP_H, color:C.yes},
+  ].forEach(({x,fromY,color})=>{
+    svg.appendChild(el('line',{x1:x,y1:fromY,x2:x,y2:barY,stroke:color,'stroke-width':2}));
+    svg.appendChild(el('line',{x1:x,y1:barY,x2:MAIN,y2:barY,stroke:color,'stroke-width':1,'stroke-dasharray':'5,4'}));
+    svg.appendChild(el('circle',{cx:x,cy:barY,r:5,fill:color}));
+  });
+
+  svg.appendChild(el('rect',{x:barX,y:barY,width:barW,height:barH,rx:14,
+    fill:'rgba(249,115,22,0.18)',stroke:'#f97316','stroke-width':2.5}));
+  const bl=el('text',{x:MAIN,y:barY+barH/2,'text-anchor':'middle','dominant-baseline':'middle',
+    fill:'#fb923c','font-size':20,'font-weight':800,'font-family':"'Syne','Noto Sans JP',sans-serif"});
+  bl.textContent='商品の分岐'; svg.appendChild(bl);
+
+  const mpX=barX+barW*0.32,vpX=barX+barW*0.68,arrLen=80;
+  varrow(svg,mpX,barY+barH,barY+barH+arrLen,C.mp);
+  varrow(svg,vpX,barY+barH,barY+barH+arrLen,C.vp);
+  [{x:mpX,c:C.mp,t:'MP'},{x:vpX,c:C.vp,t:'VP'}].forEach(({x,c,t})=>{
+    const lbl=el('text',{x:x+12,y:barY+barH+arrLen/2,'dominant-baseline':'middle',
+      fill:c,'font-size':12,'font-weight':700,'font-family':"'IBM Plex Mono',monospace"});
+    lbl.textContent=t; svg.appendChild(lbl);
+  });
+
+  y=barY+barH+arrLen;
+  node(svg,mpX-90,y,180,60,'MPフェーズへ ▶',C.mp,'rgba(59,130,246,0.06)','rgba(59,130,246,0.5)',7,14,'bold');
+  node(svg,vpX-90,y,180,60,'VPフェーズへ ▶',C.vp,'rgba(168,85,247,0.06)','rgba(168,85,247,0.5)',7,14,'bold');
+
+  y+=60+40;
+  svg.setAttribute('width',W);
+  svg.setAttribute('height',y);
+}
+
+buildFS(document.getElementById('svg-fs'));
+
+let scale=1;
+const cv=document.getElementById('cv'),fvp=document.getElementById('fvp'),lbl=document.getElementById('zlbl');
+function z(d){scale=Math.min(2.5,Math.max(0.25,scale+d));cv.style.transform=`scale(${scale})`;cv.style.marginBottom=`${Math.max(0,(scale-1)*cv.offsetHeight)}px`;cv.style.marginRight=`${Math.max(0,(scale-1)*cv.offsetWidth)}px`;lbl.textContent=Math.round(scale*100)+'%';}
+function zr(){scale=1;cv.style.transform='';cv.style.marginBottom='';cv.style.marginRight='';lbl.textContent='100%';}
+fvp.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();z(e.deltaY<0?0.05:-0.05);}},{passive:false});
+let drag=false,ox,oy,sl,st;
+fvp.addEventListener('mousedown',e=>{drag=true;ox=e.pageX;oy=e.pageY;sl=fvp.scrollLeft;st=fvp.scrollTop;});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('mousemove',e=>{if(!drag)return;fvp.scrollLeft=sl-(e.pageX-ox);fvp.scrollTop=st-(e.pageY-oy);});
+</script>
+</body>
+</html>
