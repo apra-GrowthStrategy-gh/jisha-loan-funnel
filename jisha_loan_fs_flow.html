@@ -357,20 +357,22 @@ footer{border-top:1px solid var(--site-border);padding:14px 40px;display:flex;al
 <div class="hint">🖱 ドラッグでスクロール｜Ctrl+スクロール or ± でズーム</div>
 <script>
 // ============================================================
-// データソース設定
+// データソース:スプシ「信販会社_実績」の dashboard_metrics シートを直接読む
 // ============================================================
-// GAS Web App のデプロイ後、以下のURLを書き換える
-// (デプロイ手順は apra_dashboard.gs のコメント参照)
-const GAS_ENDPOINT = 'https://script.google.com/macros/s/【ここにデプロイURLのID】/exec';
+// gviz エンドポイント経由でセル値を取得(GAS Web Appを経由しない)
+// CORS問題が起きにくく、Workspace認証されたブラウザで動く
+
+const SPREADSHEET_ID = '1yEei-q5r95DpvKnaQLFjfsAnl8KcD_REzJ0OsMsoS-o';
+const SHEET_NAME = 'dashboard_metrics';
+
+// gviz endpoint(JSONP風だが実際はテキスト返却、それをパースする)
+const GVIZ_URL = 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID +
+  '/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent(SHEET_NAME);
 
 // ============================================================
 // HTMLへのデータ反映
 // ============================================================
 
-/**
- * data-metric-key 属性を持つ全ての要素を、メトリクスから値で更新
- * 例: <div data-metric-key="frozen_1" data-metric-field="value">389</div>
- */
 function applyMetricsToDOM(metrics) {
   document.querySelectorAll('[data-metric-key]').forEach(el => {
     const key = el.dataset.metricKey;
@@ -379,7 +381,6 @@ function applyMetricsToDOM(metrics) {
     if (!m) return;
     const val = m[field];
     if (val !== undefined && val !== null) {
-      // 数値はカンマ区切りでフォーマット
       if (field === 'value' && typeof val === 'number') {
         el.textContent = val.toLocaleString();
       } else {
@@ -390,18 +391,52 @@ function applyMetricsToDOM(metrics) {
 }
 
 /**
- * GASエンドポイントから最新データを取得
+ * gvizが返すレスポンスをパース
+ * 形式: google.visualization.Query.setResponse({...JSON...});
  */
+function parseGvizResponse(text) {
+  // 先頭の関数呼び出し部分を取り除く
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end === -1) throw new Error('gviz response parse error');
+  const json = JSON.parse(text.substring(start, end + 1));
+  return json;
+}
+
+/**
+ * gvizのレスポンスから、各行を {key, label, category, value, sub_info, updated_at} に整形
+ */
+function transformRows(gvizJson) {
+  const cols = gvizJson.table.cols.map(c => c.label || c.id);
+  const rows = gvizJson.table.rows;
+  const metrics = {};
+  let updatedAt = null;
+
+  rows.forEach(row => {
+    const obj = {};
+    row.c.forEach((cell, i) => {
+      const colName = cols[i];
+      obj[colName] = cell ? (cell.v !== undefined ? cell.v : null) : null;
+    });
+    if (obj.key) {
+      metrics[obj.key] = obj;
+      if (obj.updated_at && !updatedAt) updatedAt = obj.updated_at;
+    }
+  });
+
+  return { metrics: metrics, updated_at: updatedAt };
+}
+
 async function loadMetrics() {
   try {
-    const res = await fetch(GAS_ENDPOINT);
+    const res = await fetch(GVIZ_URL);
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
+    const text = await res.text();
+    const json = parseGvizResponse(text);
+    const data = transformRows(json);
 
     applyMetricsToDOM(data.metrics);
 
-    // 更新時刻を表示
     const updatedEl = document.querySelector('[data-updated-at]');
     if (updatedEl && data.updated_at) {
       updatedEl.textContent = '最終更新: ' + data.updated_at;
@@ -410,7 +445,6 @@ async function loadMetrics() {
     console.log('Metrics loaded:', Object.keys(data.metrics).length, 'items');
   } catch (e) {
     console.error('データ取得エラー:', e);
-    // エラー時はハードコードされた値のままになる
     const errorEl = document.querySelector('[data-error-banner]');
     if (errorEl) {
       errorEl.style.display = 'block';
@@ -419,10 +453,7 @@ async function loadMetrics() {
   }
 }
 
-// ページロード時に実行(GAS_ENDPOINTが設定されていれば)
-if (GAS_ENDPOINT.indexOf('【') === -1) {
-  document.addEventListener('DOMContentLoaded', loadMetrics);
-}
+document.addEventListener('DOMContentLoaded', loadMetrics);
 
 // ============================================================
 // 既存のフローチャート描画コード(変更なし)
